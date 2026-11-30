@@ -19,7 +19,15 @@ inputs:
     description: Target platform (e.g., linux/amd64)
     required: true
   slsa-verify-source:
-    description: Source URI to SLSA-verify every non-scratch base image
+    description: Source URI (github.com/owner/repo) whose SLSA provenance every non-scratch base image must carry
+    required: false
+    default: ''
+  slsa-verify-branch:
+    description: Branch that built the base images. Required with slsa-verify-source
+    required: false
+    default: ''
+  slsa-verify-workflow:
+    description: File name of the top-level workflow that built the base images, for example build-all.yml. Required with slsa-verify-source
     required: false
     default: ''
   signing-secret:
@@ -73,9 +81,17 @@ runs:
       docker-images: false
       swap-storage: true
 
+  - name: Install oras
+    if: ${{ inputs.slsa-verify-source != '' }}
+    uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+    with:
+      version: 1.4.0
+
   - name: Install slsa-verifier
     if: ${{ inputs.slsa-verify-source != '' }}
-    uses: slsa-framework/slsa-verifier/actions/installer@ea584f4502babc6f60d9bc799dbbb13c1caa9ee6   # v2.7.1
+    uses: slsa-framework/actions/install/verifier@319b4deaa17afa912337a6f797b78fbe611eaf0a # v0.2.3
+    with:
+      version: v0.1.2
 
   - name: Install cosign
     if: github.event_name != 'pull_request' || inputs.cosign-public-key != ''
@@ -89,8 +105,15 @@ runs:
       BUILD_ARGS: ${{ inputs.build-args }}
       COSIGN_PUBLIC_KEY: ${{ inputs.cosign-public-key }}
       SOURCE_URI: ${{ inputs.slsa-verify-source }}
+      SOURCE_BRANCH: ${{ inputs.slsa-verify-branch }}
+      SOURCE_WORKFLOW: ${{ inputs.slsa-verify-workflow }}
     run: |
       set -exuo pipefail
+
+      if [ -n "${SOURCE_URI}" ] && { [ -z "${SOURCE_BRANCH}" ] || [ -z "${SOURCE_WORKFLOW}" ]; }; then
+        echo "slsa-verify-source needs slsa-verify-branch and slsa-verify-workflow" >&2
+        exit 1
+      fi
 
       # Every non-scratch FROM is a base: verify it, then rewrite the verified
       # digest into this checkout's Containerfile, so the build runs on exactly
@@ -138,7 +161,31 @@ runs:
         PIN=${RAW}
         [[ "${RAW}" == *@* ]] || PIN="${RAW}@${DIGEST}"
         [ -z "${KEY}" ] || cosign verify --key "${KEY}" "${PIN}"
-        [ -z "${SOURCE_URI}" ] || slsa-verifier verify-image --source-uri "${SOURCE_URI}" "${PIN}"
+        if [ -n "${SOURCE_URI}" ]; then
+          # The provenance is an OCI referrer of the base digest, attached by
+          # the template's push job. README.md, "Base images", has the details.
+          REPO="${RAW%%@*}"
+          [[ "${REPO##*/}" != *:* ]] || REPO="${REPO%:*}"
+          REFERRERS=$(oras discover --format json \
+            --artifact-type application/vnd.in-toto.provenance+dsse \
+            "${REPO}@${DIGEST}")
+          PROVENANCE=$(jq -r '.referrers[]?.digest' <<<"${REFERRERS}")
+          if [ -z "${PROVENANCE}" ] || [[ "${PROVENANCE}" == *$'\n'* ]]; then
+            echo "Expected one provenance for ${REPO}@${DIGEST}, found: ${PROVENANCE:-none}" >&2
+            exit 1
+          fi
+          TMP=$(mktemp -d)
+          oras pull -o "${TMP}" "${REPO}@${PROVENANCE}"
+          slsa-verifier build "${TMP}/provenance.intoto.json" \
+            --level 3 \
+            --require-signatures \
+            --signer 'sigstore(identityMatch=regex)::https://token.actions.githubusercontent.com::https://github\.com/slsa-framework/actions/\.github/workflows/attest_actions\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+' \
+            --subject "${DIGEST}" \
+            --param "expected_source:${SOURCE_URI}" \
+            --param "expected_branch:${SOURCE_BRANCH}" \
+            --param "trusted_builders:[https://${SOURCE_URI}/.github/workflows/${SOURCE_WORKFLOW}@refs/heads/${SOURCE_BRANCH}]"
+          rm -rf "${TMP}"
+        fi
 
         # Image references contain neither '|' nor '&', so no escaping.
         sed -i "${N}s|${ORIG}|${PIN}|" "${CONTAINERFILE}"
