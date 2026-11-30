@@ -169,4 +169,5 @@ jobs:
           --format go-template --template '{{.digest}}' \
           "${REPO}@${IMAGE_DIGEST}" \
           'provenance.intoto.json:application/vnd.dsse.envelope.v1+json')
+        # A tag keeps the registry from removing the otherwise untagged manifest.
         oras tag "${REPO}@${PROVENANCE}" "${IMAGE_DIGEST/:/-}-provenance"
