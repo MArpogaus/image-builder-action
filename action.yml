@@ -3,7 +3,7 @@
 # https://github.com/secureblue/secureblue/blob/01b1830ee07cbafd15e5558f3a7e58b59143c4fa/.github/workflows/build-one-recipe.yml
 
 name: Image Builder
-description: Build, push, and sign container images with SLSA-ready outputs
+description: Build, push, and sign container images
 inputs:
   image-name:
     description: Name of the image
