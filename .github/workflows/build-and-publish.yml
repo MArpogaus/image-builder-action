@@ -92,7 +92,8 @@ jobs:
       SIGNING_SECRET: ${{ github.event_name != 'pull_request' && secrets.SIGNING_SECRET || '' }}
 
   # The verification gate must be able to fail: a wrong workflow name has to
-  # stop the step before anything is pushed.
+  # stop the action. The job may push and sign, so that an accepted base lets
+  # the whole action succeed and the last step fail.
   test-slsa-negative:
     needs: [build-basic]
     if: >-
@@ -101,6 +102,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: write
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1     # v7.0.1
     - id: verify
@@ -118,7 +120,7 @@ jobs:
         overwrite-ref-tag: test
         latest-tag: false
         free-disk-space: false
-        signing-secret: ''
+        signing-secret: ${{ secrets.SIGNING_SECRET }}
     - name: Require the verification to fail
       if: steps.verify.outcome != 'failure'
       run: |
