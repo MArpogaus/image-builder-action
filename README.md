@@ -4,8 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 Composite action: build with buildah, push, sign with cosign, verify.
-Workflow template: the same, plus SLSA level 3 provenance, in a copyable
-file. Optional verification of the base image by cosign key or SLSA source.
+Workflow template: the same, plus SLSA build provenance, in a copyable
+file. Optional verification of the base image by cosign key or SLSA provenance.
 Tags and labels come from the Git event. Runners are ephemeral: every job
 re-pulls its base and rebuilds, which is why pinning a base to a resolved
 digest is also the only lever that makes layer reuse possible at all.
@@ -18,7 +18,8 @@ repository root. The verify step reads it from the checkout.
 For build, signing and SLSA provenance, copy
 `.github/workflows/reusable-build-and-publish-one-image.yml` into your
 `.github/workflows/`, replace its `uses: ./` with a SHA pin of this action,
-and call it per matrix entry:
+and call it per matrix entry. Keep the `provenance` job's `uses:` line on its
+tag, for example `attest_actions.yml@v0.2.3`. Do not pin it to a SHA.
 
 ```yaml
 jobs:
@@ -46,13 +47,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: MArpogaus/image-builder-action@v1.7.0   # pin to the SHA in your own repo
+      - uses: MArpogaus/image-builder-action@v2.0.0   # pin to the SHA in your own repo
         with:
           image-name: my-cool-app
           containerfile: ./Containerfile
           platform: linux/amd64
           signing-secret: ${{ secrets.SIGNING_SECRET }}
 ```
+
+The template attests every push with
+[slsa-framework/actions](https://github.com/slsa-framework/actions) and
+attaches the provenance to the image as an OCI referrer of type
+`application/vnd.in-toto.provenance+dsse`. Find it with
+`oras discover <image>@<digest>`. The attester watches the caller's run and
+names the top-level workflow as the builder. Pull requests make no provenance.
 
 Every image carries `org.opencontainers.image.base.name` and
 `org.opencontainers.image.base.digest`. A scheduled workflow can compare the
@@ -68,7 +76,9 @@ digest with the current base image and skip the build when nothing changed.
 | `signing-secret`     | The cosign private key. A secret named `SIGNING_SECRET` for the workflow template | **Yes** | - |
 | `context`            | Build context directory                                            | No       | `.`       |
 | `registry`           | The registry to push to (not exposed by the template)              | No       | `ghcr.io/<owner>` |
-| `slsa-verify-source` | Source URI for SLSA verification of the base image                 | No       | `''`      |
+| `slsa-verify-source` | Source URI of the base image's build, for example `github.com/owner/repo` | No | `''` |
+| `slsa-verify-branch` | Branch that built the base image. Required with `slsa-verify-source` | No     | `''`      |
+| `slsa-verify-workflow` | File name of the top-level workflow that built the base image, for example `build-all.yml`. Required with `slsa-verify-source` | No | `''` |
 | `cosign-public-key`  | Public key, or a URL to one, to verify the base image's signature  | No       | `''`      |
 | `build-args`         | Build arguments, newline-separated `KEY=VALUE`                     | No       | `''`      |
 | `free-disk-space`    | Maximize build space by removing preinstalled tooling              | No       | `true`    |
@@ -101,11 +111,12 @@ per entry make the tag sets disjoint, and the matrix can run in parallel.
   a consumer can never silently get a stale action. Callers copy the file and
   pin it by SHA. Every CI job, including the ones going through the template,
   runs the commit's own action tree.
-- Every action is pinned to a SHA except the SLSA generator, which verifies its
-  own tag and refuses a digest ref. `pinact run -u` updates and re-pins them.
-  `.pinact.yaml` holds two rules: the SLSA generator stays on its tag, and
+- Every action is pinned to a SHA except the `attest_actions.yml` workflow. Its
+  signing certificate carries the ref of the `uses:` line, and verifiers match
+  that ref as a tag. `pinact run -u` updates and re-pins the rest.
+  `.pinact.yaml` holds two rules: `attest_actions.yml` stays on its tag, and
   `cosign-installer` stays on v3.
-- The SLSA generator signs provenance keyless through GitHub OIDC. Images are
+- The attester signs provenance keyless through GitHub OIDC. Images are
   signed with `SIGNING_SECRET`.
 - A pull request reaches the build jobs with an empty signing key. Those jobs
   run the action from the pull request's own head. The `if:` that holds the
@@ -146,6 +157,12 @@ files and have no base.
 2. `skopeo` reads the current digest. When `cosign-public-key` or
    `slsa-verify-source` is set, that digest is verified with it. One key
    and one source cover all bases.
+   With `slsa-verify-source`, `oras` fetches the provenance referrer of
+   the digest. With several referrers, the first one counts and the step
+   warns. `slsa-verifier build` then checks it at level 3. The signer
+   must be `attest_actions.yml` at any release tag. The builder must be
+   `https://<source>/.github/workflows/<workflow>@refs/heads/<branch>`. The
+   base may carry a tag or a digest. A base without provenance fails the build.
 3. The step rewrites the `FROM` line to `<image>@<digest>` in the
    checkout's Containerfile, so the build runs on exactly what was
    verified.

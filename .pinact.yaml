@@ -9,9 +9,10 @@ rules:
   conditions:
   - expr: |
       ActionName == "sigstore/cosign-installer"
-# SLSA generator: tag, not SHA; see the provenance job in
+# SLSA attester: tag, not SHA. Its certificate identity carries the ref of the
+# `uses:` line and verifiers match it as a tag; see the provenance job in
 # reusable-build-and-publish-one-image.yml.
 - ignore: true
   conditions:
   - expr: |
-      ActionName matches "slsa-framework/slsa-github-generator/.*" && ActionVersion matches "v\\d+\\.\\d+\\.\\d+"
+      ActionName matches "slsa-framework/actions/.github/workflows/.*" && ActionVersion matches "v\\d+\\.\\d+\\.\\d+"

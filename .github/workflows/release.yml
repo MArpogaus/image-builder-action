@@ -12,7 +12,14 @@ jobs:
     permissions:
       contents: write
     steps:
+    - name: Check out the tag
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+    # gh reads the notes from the local tag. The checkout may leave a
+    # lightweight tag, so fetch the annotated one.
     - name: Publish the release
-      run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      run: |
+        git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+        gh release create "$GITHUB_REF_NAME" --verify-tag --notes-from-tag
       env:
         GH_TOKEN: ${{ github.token }}
