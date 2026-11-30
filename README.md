@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: MArpogaus/image-builder-action@v1.7.0   # pin to the SHA in your own repo
+      - uses: MArpogaus/image-builder-action@v2.0.0   # pin to the SHA in your own repo
         with:
           image-name: my-cool-app
           containerfile: ./Containerfile
