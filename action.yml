@@ -90,8 +90,6 @@ runs:
   - name: Install slsa-verifier
     if: ${{ inputs.slsa-verify-source != '' }}
     uses: slsa-framework/actions/install/verifier@319b4deaa17afa912337a6f797b78fbe611eaf0a # v0.2.3
-    with:
-      version: v0.1.2
 
   - name: Install cosign
     if: github.event_name != 'pull_request' || inputs.cosign-public-key != ''
