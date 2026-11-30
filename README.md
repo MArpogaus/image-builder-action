@@ -157,12 +157,12 @@ files and have no base.
 2. `skopeo` reads the current digest. When `cosign-public-key` or
    `slsa-verify-source` is set, that digest is verified with it. One key
    and one source cover all bases.
-   With `slsa-verify-source`, `oras` fetches the one provenance referrer of
-   the digest. `slsa-verifier build` then checks it at level 3. The signer
+   With `slsa-verify-source`, `oras` fetches the provenance referrer of
+   the digest. With several referrers, the first one counts and the step
+   warns. `slsa-verifier build` then checks it at level 3. The signer
    must be `attest_actions.yml` at any release tag. The builder must be
    `https://<source>/.github/workflows/<workflow>@refs/heads/<branch>`. The
-   base may carry a tag or a digest. A base without provenance, or with more
-   than one provenance, fails the build.
+   base may carry a tag or a digest. A base without provenance fails the build.
 3. The step rewrites the `FROM` line to `<image>@<digest>` in the
    checkout's Containerfile, so the build runs on exactly what was
    verified.

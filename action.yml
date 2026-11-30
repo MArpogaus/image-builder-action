@@ -170,9 +170,14 @@ runs:
             --artifact-type application/vnd.in-toto.provenance+dsse \
             "${REPO}@${DIGEST}")
           PROVENANCE=$(jq -r '.referrers[]?.digest' <<<"${REFERRERS}")
-          if [ -z "${PROVENANCE}" ] || [[ "${PROVENANCE}" == *$'\n'* ]]; then
-            echo "Expected one provenance for ${REPO}@${DIGEST}, found: ${PROVENANCE:-none}" >&2
+          if [ -z "${PROVENANCE}" ]; then
+            echo "No provenance for ${REPO}@${DIGEST}" >&2
             exit 1
+          fi
+          # A rerun of the push job adds a second referrer. Verify the first.
+          if [[ "${PROVENANCE}" == *$'\n'* ]]; then
+            echo "::warning::Several provenance referrers for ${REPO}@${DIGEST}, verifying the first"
+            PROVENANCE=${PROVENANCE%%$'\n'*}
           fi
           TMP=$(mktemp -d)
           oras pull -o "${TMP}" "${REPO}@${PROVENANCE}"
