@@ -13,8 +13,6 @@ permissions: {}
 
 jobs:
   build-basic:
-    # A comma and a space in the job name test the attester's watch-jobs list.
-    name: build-basic (a, b)
     if: github.ref_name == 'main' || github.ref_name == 'dev' || github.event_name == 'pull_request'
     permissions:
       contents: read
