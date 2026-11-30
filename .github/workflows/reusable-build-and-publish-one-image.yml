@@ -80,6 +80,7 @@ jobs:
     # attester parses watch-jobs as a CSV list, so the name goes out quoted.
     - name: Find the name of this job
       id: job
+      if: github.event_name != 'pull_request'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
