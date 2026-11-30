@@ -76,7 +76,8 @@ jobs:
       # provenance job below needs an OIDC token.
     steps:
     # The attester matches jobs by the name the API shows, which starts with
-    # the caller's job key and can carry matrix values. Read it back.
+    # the caller's job key and can carry matrix values. Read it back. The
+    # attester parses watch-jobs as a CSV list, so the name goes out quoted.
     - name: Find the name of this job
       id: job
       shell: bash
@@ -85,7 +86,13 @@ jobs:
       run: |
         set -euo pipefail
         NAME=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs" \
-          --paginate --jq ".jobs[] | select(.status == \"in_progress\" and .runner_name == \"${RUNNER_NAME}\") | .name")
+          --paginate --jq ".jobs[] | select(.status == \"in_progress\" and .runner_name == \"${RUNNER_NAME}\") | [.name] | @csv")
+        # An empty list makes the attester wait for every job of the run,
+        # including the ones that need the provenance job.
+        if [ -z "${NAME}" ]; then
+          echo "No in-progress job with runner ${RUNNER_NAME}" >&2
+          exit 1
+        fi
         echo "name=${NAME}" >> "${GITHUB_OUTPUT}"
 
     - name: Checkout repository
