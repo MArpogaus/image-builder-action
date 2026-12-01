@@ -6,7 +6,8 @@
 Composite action: build with buildah, push, sign with cosign, verify.
 Workflow template: the same, plus SLSA build provenance, in a copyable
 file. Optional verification of the base image by cosign key or SLSA provenance.
-Tags and labels come from the Git event.
+Tags come from the Git event: `<branch>` (or `overwrite-ref-tag`), `<branch>-<sha>`,
+`<branch>-<date>`, `pr-<n>`, semver tags, and `latest` on the default branch.
 
 ## Usage
 
