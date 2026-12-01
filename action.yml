@@ -352,9 +352,7 @@ runs:
       {
         echo "### ${IMAGE_NAME}"
         echo
-        echo "| | |"
-        echo "|---|---|"
-        echo "| Size, compressed | ${SIZE} |"
-        echo "| Digest | \`${DIGEST}\` |"
-        echo "| Tags | $(sed 's|.*:||' <<<"${TAGS}" | paste -sd' ') |"
+        echo "- **Size, compressed:** ${SIZE}"
+        echo "- **Digest:** \`${DIGEST}\`"
+        echo "- **Tags:** $(sed 's|.*:||' <<<"${TAGS}" | paste -sd' ')"
       } >> "${GITHUB_STEP_SUMMARY}"
