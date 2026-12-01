@@ -6,9 +6,8 @@
 Composite action: build with buildah, push, sign with cosign, verify.
 Workflow template: the same, plus SLSA build provenance, in a copyable
 file. Optional verification of the base image by cosign key or SLSA provenance.
-Tags and labels come from the Git event. Runners are ephemeral: every job
-re-pulls its base and rebuilds, which is why pinning a base to a resolved
-digest is also the only lever that makes layer reuse possible at all.
+Tags come from the Git event: `<branch>` (or `overwrite-ref-tag`), `<branch>-<sha>`,
+`<branch>-<date>`, `pr-<n>`, semver tags, and `latest` on the default branch.
 
 ## Usage
 
@@ -47,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: MArpogaus/image-builder-action@v2.0.0   # pin to the SHA in your own repo
+      - uses: MArpogaus/image-builder-action@v2.0.3   # pin to the SHA in your own repo
         with:
           image-name: my-cool-app
           containerfile: ./Containerfile
@@ -63,8 +62,7 @@ attaches the provenance to the image as an OCI referrer of type
 names the top-level workflow as the builder. Pull requests make no provenance.
 
 Every image carries `org.opencontainers.image.base.name` and
-`org.opencontainers.image.base.digest`. A scheduled workflow can compare the
-digest with the current base image and skip the build when nothing changed.
+`org.opencontainers.image.base.digest`.
 
 ## Inputs
 

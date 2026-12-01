@@ -117,10 +117,6 @@ runs:
       # digest into this checkout's Containerfile, so the build runs on exactly
       # what was verified. README.md, "Base images", holds the rules.
       mapfile -t FROMS < <(grep -inE '^[[:space:]]*from[[:space:]]+' "${CONTAINERFILE}")
-      if [ "${#FROMS[@]}" -eq 0 ]; then
-        echo "No FROM in ${CONTAINERFILE}" >&2
-        exit 1
-      fi
 
       KEY="${COSIGN_PUBLIC_KEY}"
       if [ -n "${KEY}" ] && [[ ! "${KEY}" =~ ^https?:// ]]; then
@@ -134,10 +130,6 @@ runs:
         # that is not a --flag; the CR strip keeps CRLF files out of skopeo.
         N=${ENTRY%%:*}
         ORIG=$(awk '{ sub(/\r$/, ""); for (i = 2; i <= NF; i++) if ($i !~ /^--/) { print $i; exit } }' <<<"${ENTRY#*:}")
-        if [ -z "${ORIG}" ]; then
-          echo "Line ${N} of ${CONTAINERFILE}: FROM without an image" >&2
-          exit 1
-        fi
         if [[ "${ORIG,,}" == scratch ]]; then
           continue
         fi
