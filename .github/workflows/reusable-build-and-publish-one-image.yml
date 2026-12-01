@@ -115,7 +115,7 @@ jobs:
       watch-jobs: build_and_push_image
       collect-artifacts: false
       subjects: ${{ needs.build_and_push_image.outputs.IMAGE_DIGEST }}
-      artifact-name: slsa-provenance-${{ inputs.image-name }}-${{ inputs.overwrite-ref-tag }}
+      artifact-name: slsa-provenance-${{ inputs.image-name }}${{ inputs.overwrite-ref-tag && format('-{0}', inputs.overwrite-ref-tag) || '' }}
 
   # Attach the provenance to the image as an OCI referrer. Consumers find it
   # with 'oras discover'. The attester does not push to a registry.
@@ -133,7 +133,7 @@ jobs:
     - name: Download provenance
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        name: slsa-provenance-${{ inputs.image-name }}-${{ inputs.overwrite-ref-tag }}
+        name: slsa-provenance-${{ inputs.image-name }}${{ inputs.overwrite-ref-tag && format('-{0}', inputs.overwrite-ref-tag) || '' }}
 
     - name: Attach provenance to the image
       shell: bash
