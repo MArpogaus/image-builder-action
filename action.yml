@@ -239,6 +239,23 @@ runs:
         org.opencontainers.image.base.name=${{ env.BASE_TAG }}
         org.opencontainers.image.base.digest=${{ env.BASE_DIGEST }}
 
+  # The size of the image this tag points to now, for the delta in the summary.
+  # Best effort: the first push of a tag has no previous image.
+  - name: Record the previous image size
+    id: previous
+    if: github.event_name != 'pull_request'
+    shell: bash
+    env:
+      TAGS: ${{ steps.meta.outputs.tags }}
+      CREDS: ${{ github.actor }}:${{ github.token }}
+    run: |
+      set -euo pipefail
+
+      if BYTES=$(skopeo inspect --raw --creds "${CREDS}" "docker://${TAGS%%$'\n'*}" 2>/dev/null \
+        | jq '[.config.size, .layers[].size] | add'); then
+        echo "bytes=${BYTES}" >> "${GITHUB_OUTPUT}"
+      fi
+
   - name: Build Image
     id: build_image
     uses: redhat-actions/buildah-build@719e3c40d8af9790c23eca13f7daa339f2867034   # v3.1.0
@@ -307,3 +324,33 @@ runs:
         sleep 5
       done
       exit 1
+
+  - name: Summarize image
+    if: github.event_name != 'pull_request'
+    shell: bash
+    env:
+      IMAGE_NAME: ${{ inputs.image-name }}
+      TAGS: ${{ steps.meta.outputs.tags }}
+      DIGEST: ${{ steps.push.outputs.digest }}
+      PREVIOUS: ${{ steps.previous.outputs.bytes }}
+    run: |
+      set -exuo pipefail
+
+      # Compressed size: config plus layers of the pushed manifest, which is
+      # what a pull downloads.
+      BYTES=$(skopeo inspect --raw "docker://${TAGS%%$'\n'*}@${DIGEST}" \
+        | jq '[.config.size, .layers[].size] | add')
+      SIZE=$(awk -v b="${BYTES}" 'BEGIN { printf "%.0f MB", b / 1000000 }')
+      if [ -n "${PREVIOUS}" ]; then
+        SIZE+=$(awk -v b="${BYTES}" -v p="${PREVIOUS}" \
+          'BEGIN { printf " (%+.1f%%, was %.0f MB)", (b - p) * 100 / p, p / 1000000 }')
+      fi
+      {
+        echo "### ${IMAGE_NAME}"
+        echo
+        echo "| | |"
+        echo "|---|---|"
+        echo "| Size, compressed | ${SIZE} |"
+        echo "| Digest | \`${DIGEST}\` |"
+        echo "| Tags | $(sed 's|.*:||' <<<"${TAGS}" | paste -sd' ') |"
+      } >> "${GITHUB_STEP_SUMMARY}"

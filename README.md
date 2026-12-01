@@ -8,6 +8,9 @@ Workflow template: the same, plus SLSA build provenance, in a copyable
 file. Optional verification of the base image by cosign key or SLSA provenance.
 Tags come from the Git event: `<branch>` (or `overwrite-ref-tag`), `<branch>-<sha>`,
 `<branch>-<date>`, `pr-<n>`, semver tags, and `latest` on the default branch.
+Each run adds a job summary with the compressed size of the image, the change
+against the image the tag pointed to before, the digest and the tags. A first
+push of a tag shows no change. Pull requests push nothing and write no summary.
 
 ## Usage
 
