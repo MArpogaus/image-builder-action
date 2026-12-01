@@ -305,4 +305,13 @@ runs:
       set -exuo pipefail
 
       # By digest, so a tag another job moved in between cannot fail this.
-      cosign verify --key cosign.pub "${TAGS%%$'\n'*}@${DIGEST}"
+      # The registry can need a moment before the signature that was just
+      # pushed shows up, so try a few times.
+      for attempt in 1 2 3 4 5; do
+        if cosign verify --key cosign.pub "${TAGS%%$'\n'*}@${DIGEST}"; then
+          exit 0
+        fi
+        echo "Signature not visible yet (attempt ${attempt} of 5)" >&2
+        sleep 5
+      done
+      exit 1
