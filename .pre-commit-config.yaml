@@ -13,18 +13,18 @@ repos:
   - id: trailing-whitespace
 
 - repo: https://github.com/shellcheck-py/shellcheck-py
-  rev: v0.11.0.1
+  rev: v0.12.0.1
   hooks:
   - id: shellcheck
 
 - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-  rev: v2.16.0
+  rev: v2.17.0
   hooks:
   - id: pretty-format-yaml
     args: [--autofix, --indent, '2']
 
 - repo: https://github.com/commitizen-tools/commitizen
-  rev: v4.19.4
+  rev: v4.20.2
   hooks:
   - id: commitizen
     stages: [commit-msg]
