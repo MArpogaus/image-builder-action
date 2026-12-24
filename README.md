@@ -116,7 +116,7 @@ per entry make the tag sets disjoint, and the matrix can run in parallel.
   signing certificate carries the ref of the `uses:` line, and verifiers match
   that ref as a tag. `pinact run -u` updates and re-pins the rest.
   `.pinact.yaml` holds two rules: `attest_actions.yml` stays on its tag, and
-  `cosign-installer` stays on v3.
+  `cosign-installer` stays at 3.10.1.
 - The attester signs provenance keyless through GitHub OIDC. Images are
   signed with `SIGNING_SECRET`.
 - A pull request reaches the build jobs with an empty signing key. Those jobs
