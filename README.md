@@ -128,10 +128,9 @@ per entry make the tag sets disjoint, and the matrix can run in parallel.
   so it is trusted as much as the runner's `buildah` and `curl`. Verification
   gates on `cosign-public-key` and `slsa-verify-source`. Pinning to the
   resolved digest happens either way.
-- `cosign-installer` stays on its v3 line (Cosign 2). With v4 the signature does
+- `cosign-installer` stays at 3.10.1 (Cosign 2). With v4 the signature does
   not reach GHCR and `cosign verify` fails with "no signatures found".
-  Dependabot ignores each version above 3.10.1, because its group would
-  otherwise move the action inside v3.
+  Dependabot ignores each later version.
 
 ## Development
 
