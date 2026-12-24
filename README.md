@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: MArpogaus/image-builder-action@v2.0.3   # pin to the SHA in your own repo
+      - uses: MArpogaus/image-builder-action@v2.1.0   # pin to the SHA in your own repo
         with:
           image-name: my-cool-app
           containerfile: ./Containerfile
@@ -138,12 +138,10 @@ Work on `dev`. Conventional commits. Hooks: shellcheck, pretty-format-yaml,
 commitizen. Setup:
 
 ```bash
-pre-commit install --install-hooks -t pre-commit -t commit-msg -t pre-push
+pre-commit install --install-hooks
 ```
 
-Plain `pre-commit install` wires up the pre-commit stage only, which leaves the
-commit-message and branch hooks dormant. CI runs the same hooks on push and
-pull request. Dependabot updates the actions and the hook revisions weekly
+CI runs the same hooks on push and pull request. Dependabot updates the actions and the hook revisions weekly
 against `dev`.
 
 ## Base images
@@ -175,6 +173,11 @@ The `FROM` match is deliberately permissive. Any line that opens like
 `FROM` counts, also one inside a `RUN` heredoc. Such a line is treated as
 a base and breaks the build, so reword it. Over-counting refuses or
 breaks a build, under-counting ships an unverified base.
+
+## Use of LLM Coding Tools
+
+This project was developed with the help of LLM coding assistants. The authors
+reviewed and take responsibility for all content.
 
 ## License
 
