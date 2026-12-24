@@ -4,9 +4,6 @@ on:
   pull_request:
   push:
     branches: [main, dev]
-  # The trigger carries no branch filter, so every publishing job below gates
-  # on the ref. README.md, "Security", says why that is the only gate a pull
-  # request cannot move.
   workflow_dispatch:
 
 permissions: {}
@@ -91,9 +88,6 @@ jobs:
     secrets:
       SIGNING_SECRET: ${{ github.event_name != 'pull_request' && secrets.SIGNING_SECRET || '' }}
 
-  # The verification gate must be able to fail: a wrong workflow name has to
-  # stop the action. The job may push and sign, so that an accepted base lets
-  # the whole action succeed and the last step fail.
   test-slsa-negative:
     needs: [build-basic]
     if: >-

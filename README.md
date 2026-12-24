@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: MArpogaus/image-builder-action@v2.0.3   # pin to the SHA in your own repo
+      - uses: MArpogaus/image-builder-action@v2.1.0   # pin to the SHA in your own repo
         with:
           image-name: my-cool-app
           containerfile: ./Containerfile
@@ -116,7 +116,7 @@ per entry make the tag sets disjoint, and the matrix can run in parallel.
   signing certificate carries the ref of the `uses:` line, and verifiers match
   that ref as a tag. `pinact run -u` updates and re-pins the rest.
   `.pinact.yaml` holds two rules: `attest_actions.yml` stays on its tag, and
-  `cosign-installer` stays on v3.
+  `cosign-installer` stays at 3.10.1.
 - The attester signs provenance keyless through GitHub OIDC. Images are
   signed with `SIGNING_SECRET`.
 - A pull request reaches the build jobs with an empty signing key. Those jobs
@@ -128,23 +128,21 @@ per entry make the tag sets disjoint, and the matrix can run in parallel.
   so it is trusted as much as the runner's `buildah` and `curl`. Verification
   gates on `cosign-public-key` and `slsa-verify-source`. Pinning to the
   resolved digest happens either way.
-- `cosign-installer` stays on its v3 line (Cosign 2). With v4 the signature does
+- `cosign-installer` stays at 3.10.1 (Cosign 2). With v4 the signature does
   not reach GHCR and `cosign verify` fails with "no signatures found".
-  Dependabot ignores v4 in `.github/dependabot.yml`.
+  Dependabot ignores each later version.
 
 ## Development
 
-Work on `dev`. Conventional commits. Hooks: shellcheck, pretty-format-yaml,
-commitizen. Setup:
+Work on `dev`. Conventional commits. Setup:
 
 ```bash
-pre-commit install --install-hooks -t pre-commit -t commit-msg -t pre-push
+pre-commit install --install-hooks
 ```
 
-Plain `pre-commit install` wires up the pre-commit stage only, which leaves the
-commit-message and branch hooks dormant. CI runs the same hooks on push and
-pull request. Dependabot updates the actions and the hook revisions weekly
-against `dev`.
+CI runs the pre-commit stage hooks on push and pull request. Dependabot updates
+the actions and the hook revisions weekly against `dev`, 7 days after their
+release.
 
 ## Base images
 
@@ -175,6 +173,11 @@ The `FROM` match is deliberately permissive. Any line that opens like
 `FROM` counts, also one inside a `RUN` heredoc. Such a line is treated as
 a base and breaks the build, so reword it. Over-counting refuses or
 breaks a build, under-counting ships an unverified base.
+
+## Use of LLM Coding Tools
+
+This project was developed with the help of LLM coding assistants. The authors
+reviewed and take responsibility for all content.
 
 ## License
 
